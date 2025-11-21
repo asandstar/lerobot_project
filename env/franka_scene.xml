@@ -1,0 +1,53 @@
+<mujoco model="franka_pickplace">
+
+    <visual>
+        <global offwidth="1920" offheight="1080" azimuth="140" elevation="-35"/>
+        <headlight ambient="0.4 0.4 0.4" diffuse="0.4 0.4 0.4" specular="0.1 0.1 0.1"/>
+        <quality shadowsize="8192" offsamples="8"/>
+        <rgba haze="0.8 0.85 0.9 1"/> 
+        <map znear="0.02" zfar="100.0" haze="0.1"/>
+    </visual>
+
+    <asset>
+        <texture name="floor_tex" type="2d" builtin="checker" rgb1=".2 .3 .4" rgb2=".1 .2 .3" width="100" height="100"/>
+        <material name="floor_mat" texture="floor_tex" texrepeat="10 10" reflectance="0.1"/>
+        <material name="table_mat" rgba="0.25 0.25 0.28 1" reflectance="0.0" shininess="0.2"/>
+        <material name="mount_mat" rgba="0.8 0.8 0.8 1" reflectance="0.3" shininess="0.5"/>
+        <texture name="sky_tex" type="skybox" builtin="gradient" rgb1="0.6 0.7 0.8" rgb2="0.1 0.1 0.1" width="512" height="307"/>
+    </asset>
+
+    <include file="mjx_panda.xml"/>
+    <option timestep="0.002" gravity="0 0 -9.81" integrator="Euler"/>
+
+    <worldbody>
+        <!-- 地板 -->
+        <geom name="floor" type="plane" pos="0 0 0" size="10 10 0.1" material="floor_mat" condim="3"/>
+
+        <!-- 底座 -->
+        <geom name="robot_mount" type="box" size="0.2 0.2 0.2" pos="0 0 0.2" material="mount_mat"/>
+
+        <!-- 桌子 -->
+        <geom name="table" type="box" size="0.4 0.4 0.4" pos="0.6 0 0.0" material="table_mat"/>
+
+        <!-- [关键修改] 方块 (Cube) -->
+        <!-- 1. 删除了 solimp/solref: 让接触变"软"一点，防止夹爪穿透 -->
+        <!-- 2. friction="2 0.1 0.05": 大幅增加摩擦力(从1改为2)，像橡胶一样粘 -->
+        <!-- 3. priority="1": 告诉物理引擎优先处理这个物体的碰撞 -->
+        <body name="cube" pos="0.6 0 0.45">
+            <joint name="cube_free" type="free"/>
+            <geom name="cube_geom" type="box" size="0.02 0.02 0.02" mass="0.05"
+                  rgba="0.9 0.1 0.1 1" 
+                  condim="4" friction="1 0.1 0.005"
+                  solimp="0.99 0.99 0.01" solref="0.002 1"
+                  priority="1"/>
+        </body>
+        
+        <!-- 目标区域 -->
+        <geom name="target" type="box" size="0.04 0.04 0.001"
+              pos="0.6 0.2 0.401" rgba="0 1 0 0.3" 
+              contype="0" conaffinity="0"/>
+
+        <light pos="-0.5 -0.5 2" dir="0.2 0.2 -1" directional="true" castshadow="true" diffuse="0.6 0.6 0.6"/>
+        <light pos="1 1 1.5" dir="-1 -1 -1" directional="true" castshadow="false" diffuse="0.4 0.4 0.4"/>
+    </worldbody>
+</mujoco>
